@@ -46,6 +46,12 @@ The approval card is the whole idea — nothing writes or runs until you say so:
 
 ---
 
+## New in 0.9: stack your providers into a swarm
+
+Type `/swarm` and a task. Lantern splits it into one part per provider in your chain (up to four), runs them all at the same time, and gives you one combined answer. The workers can read your files but not change them, so nothing is written without the usual approval card. A provider that is rate-limited or down is covered by the next one. A swarm uses about (workers + 2) requests per task, so it spends free-tier limits faster than a normal chat. In the app only.
+
+This release also adds eleven providers: Cohere and Z.ai on the free side; Anthropic, DeepInfra, Nebius, Hyperbolic, Novita, Moonshot, Alibaba Model Studio, Scaleway and Vercel AI Gateway on the paid side (paid providers are always tried last).
+
 ## New in 0.8: see what every key is doing
 
 The **Keys** button (or `/keys`) opens one row per key in your chain: whether it is working, resting after a rate limit, or rejected; today's requests and tokens; a 30-day total; and the limits the provider itself reported on its last answer. **Check all keys** tests every key in a few seconds. Counts are kept on your computer in `~/.lantern/usage.json`, which never contains a key. This panel is in the app, not in Lantern Lite.
@@ -201,6 +207,8 @@ Lantern remembers the conversation, so you can say *"now change line 3 of that f
 |---|---|
 | `/undo` | Revert the last file Lantern wrote or edited in this chat (new files are removed, edited files are restored). Press it again to go back further. |
 | `/history` | Open the list of saved chats. |
+| `/keys` | *(the app)* Status, limits and usage for every key. |
+| `/swarm <task>` | *(the app)* Every provider in your chain works on a part of the task at once; one answer comes back. Workers are read-only. |
 | `/new` | Start a fresh chat. |
 | `/spark` | Open setup with the Spark box ready, to rebuild your chain from pasted keys. |
 | `/pass` | Open the Lantern Pass panel to take your setup to another device. |
