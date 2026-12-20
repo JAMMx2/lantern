@@ -9,6 +9,7 @@ import { loadConfig, saveConfig, nameFor } from "./config.js";
 import { listModels, probeModels, relayStatus } from "./cerebras.js";
 import { recordCall, recordCheck, keyReport, dayKey } from "./keys.js";
 import { runAgent } from "./agent.js";
+import { runSwarm } from "./swarm.js";
 import { undoLast } from "./tools.js";
 import { newSession, loadSession, saveSession, listSessions, deleteSession, validId } from "./sessions.js";
 import { spark, makePass, passLink, bestModel, discoverLocal, recommendOllamaModel, OLLAMA_MODELS, SPARK_PROVIDERS } from "./spark.js";
@@ -176,7 +177,8 @@ async function handleChat(req, res) {
 
   const session = await getSession(payload.sessionId, root);
   try {
-    await runAgent({
+    // "/swarm <task>" fans the task out across the chain; everything else is the normal agent.
+    await (payload.swarm ? runSwarm : runAgent)({
       providers,
       root,
       session,

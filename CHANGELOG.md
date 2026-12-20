@@ -2,6 +2,31 @@
 
 All notable changes to Lantern. Versions follow [semver](https://semver.org).
 
+## 0.9.0 — 2026-12-20
+
+Stack your providers: one task, every provider in your chain working on it at once.
+
+### Added — the app
+- **`/swarm <task>`.** A planner splits the task into one part per provider (up to four). Each provider works its part at the same time, then one answer comes back, streamed like any other. If the task can't be split, every provider answers the whole thing from its own angle and the answers are merged.
+- **Workers are read-only.** They can list, read and search your files and look at git. They cannot write, edit or run commands, so several models never touch the same file at once; any change still goes through the normal chat with its approval card.
+- **Failover inside a swarm.** A worker whose provider is rate-limited or down is answered by the next link in the chain; the transcript says which provider answered. If every worker fails, Lantern says so instead of making up an answer.
+- Swarm calls are counted in the Keys panel like any other request. A swarm costs roughly (workers + 2) requests per task.
+
+### Added — both builds
+- **Eleven more providers** in the catalog and the provider dropdown.
+  - Free: **Cohere** (free trial key, 1,000 calls a month per Cohere's docs), **Z.ai** (GLM; Lantern only auto-picks its Flash models, the ones listed as free).
+  - Paid, tried last: **Anthropic**, **DeepInfra**, **Nebius**, **Hyperbolic**, **Novita**, **Moonshot**, **Alibaba Model Studio**, **Scaleway** (first 1M tokens free, then billed), **Vercel AI Gateway**.
+  - Recognised by key format: Anthropic (`sk-ant-`), Z.ai (`id.secret`). The rest are recognised when named on the key's line (`COHERE_API_KEY=…`) or by their endpoint URL.
+- Every new base URL was checked to answer on its model-list route. None was tested with a live key.
+
+### Not in this release
+- `/swarm` is in the app only, not Lantern Lite.
+- GitHub Models was considered and left out: GitHub retired it on July 30, 2026.
+
+### Developer
+- `src/swarm.js` (`runSwarm`, `parsePlan`, `pickWorkers`); `POST /api/chat` takes `swarm: true`. `nameFor` now resolves any catalog provider by host.
+- `test/swarm.test.js`: 9 tests against the fake provider, which now answers planner prompts.
+
 ## 0.8.0 — 2026-12-20
 
 Lantern now shows what every key is doing.

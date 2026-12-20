@@ -55,6 +55,13 @@ export function startFakeProvider(port = 0) {
       const body = JSON.parse(raw || "{}");
       const last = (body.messages || []).at(-1) || {};
       const usage = { prompt_tokens: 12, completion_tokens: 5, total_tokens: 17 };
+      // A swarm planner prompt gets a JSON plan back (or chatter, from a "noplan…" provider).
+      const sys = (body.messages || [])[0] || {};
+      if (sys.role === "system" && /Reply with only a JSON array/.test(sys.content || "")) {
+        const n = +(/exactly (\d+) parts/.exec(sys.content) || [])[1] || 2;
+        const plan = name.startsWith("noplan") ? "Let me think about how to split this." : "Here you go:\n```json\n" + JSON.stringify(Array.from({ length: n }, (_, i) => `part ${i + 1} of the job`)) + "\n```";
+        return sse(res, [{ choices: [{ delta: { content: plan } }] }, { choices: [], usage }]);
+      }
       if (last.role === "user" && /write/i.test(last.content || "")) {
         return sse(res, [
           { choices: [{ delta: { content: "I'll create hello.txt." } }] },

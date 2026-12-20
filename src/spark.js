@@ -19,6 +19,8 @@ export const SPARK_PROVIDERS = [
   { id: "openrouter", label: "OpenRouter", kind: "free", baseUrl: "https://openrouter.ai/api/v1", key: /\bsk-or-v1-[A-Za-z0-9]{32,}(?![A-Za-z0-9])/, hint: /openrouter/i, domains: ["openrouter.ai"], signup: "https://openrouter.ai/keys", note: ":free models from many labs" },
   { id: "nvidia", label: "NVIDIA", kind: "free", baseUrl: "https://integrate.api.nvidia.com/v1", key: /\bnvapi-[A-Za-z0-9_-]{40,}(?![A-Za-z0-9_-])/, hint: /nvidia|nvapi/i, domains: ["nvidia.com"], signup: "https://build.nvidia.com/", note: "free developer credits · open models" },
   { id: "huggingface", label: "Hugging Face", kind: "free", baseUrl: "https://router.huggingface.co/v1", key: /\bhf_[A-Za-z0-9]{30,}(?![A-Za-z0-9])/, hint: /hugging ?face/i, domains: ["huggingface.co", "hf.co"], signup: "https://huggingface.co/settings/tokens", note: "free monthly credits · open models" },
+  { id: "cohere", label: "Cohere", kind: "free", baseUrl: "https://api.cohere.ai/compatibility/v1", key: null, hint: /cohere/i, domains: ["cohere.com", "cohere.ai"], signup: "https://dashboard.cohere.com/api-keys", note: "free trial key · 1,000 calls a month" },
+  { id: "zai", label: "Z.ai", kind: "free", baseUrl: "https://api.z.ai/api/paas/v4", key: /\b[0-9a-f]{32}\.[A-Za-z0-9]{16}(?![A-Za-z0-9])/, hint: /\bz\.?ai\b|z_ai|zhipu|bigmodel/i, domains: ["z.ai"], signup: "https://z.ai/", note: "GLM models · the Flash ones are listed as free" },
 
   { id: "ollama", label: "Ollama", kind: "local", baseUrl: "http://localhost:11434/v1", key: null, hint: /ollama/i, domains: ["ollama.com"], signup: "https://ollama.com/download", note: "on this computer · free forever", howTo: "Open the Ollama app. It runs quietly in the menu bar or system tray." },
   { id: "lmstudio", label: "LM Studio", kind: "local", baseUrl: "http://localhost:1234/v1", key: null, hint: /lm ?studio/i, domains: ["lmstudio.ai"], signup: "https://lmstudio.ai/download", note: "on this computer · desktop app", howTo: "In LM Studio, open the Developer tab, switch the server to Running, and load a model." },
@@ -36,6 +38,15 @@ export const SPARK_PROVIDERS = [
   { id: "xai", label: "xAI", kind: "paid", baseUrl: "https://api.x.ai/v1", key: /\bxai-[A-Za-z0-9]{40,}(?![A-Za-z0-9])/, hint: /\bxai\b|\bgrok\b/i, domains: ["x.ai"], signup: "https://console.x.ai/", note: "paid · Grok" },
   { id: "together", label: "Together AI", kind: "paid", baseUrl: "https://api.together.xyz/v1", key: /\btgp_v1_[A-Za-z0-9_-]{30,}(?![A-Za-z0-9_-])/, hintKeys: true, hint: /together[ _.]?(ai|xyz|api)/i, domains: ["together.xyz", "together.ai"], signup: "https://api.together.ai/settings/api-keys", note: "paid credits · open models" },
   { id: "fireworks", label: "Fireworks", kind: "paid", baseUrl: "https://api.fireworks.ai/inference/v1", key: /\bfw_[A-Za-z0-9]{20,}(?![A-Za-z0-9])/, hint: /fireworks/i, domains: ["fireworks.ai"], signup: "https://fireworks.ai/account/api-keys", note: "paid · fast open models" },
+  { id: "anthropic", label: "Anthropic", kind: "paid", baseUrl: "https://api.anthropic.com/v1", key: /\bsk-ant-[A-Za-z0-9_-]{20,}(?![A-Za-z0-9_-])/, hint: /anthropic|claude/i, domains: ["anthropic.com"], signup: "https://console.anthropic.com/settings/keys", note: "paid · Claude" },
+  { id: "deepinfra", label: "DeepInfra", kind: "paid", baseUrl: "https://api.deepinfra.com/v1/openai", key: null, hint: /deepinfra/i, domains: ["deepinfra.com"], signup: "https://deepinfra.com/", note: "paid · open models" },
+  { id: "nebius", label: "Nebius", kind: "paid", baseUrl: "https://api.tokenfactory.nebius.com/v1", key: null, hint: /nebius/i, domains: ["nebius.com"], signup: "https://nebius.com/", note: "paid · open models" },
+  { id: "hyperbolic", label: "Hyperbolic", kind: "paid", baseUrl: "https://api.hyperbolic.xyz/v1", key: null, hint: /hyperbolic/i, domains: ["hyperbolic.xyz"], signup: "https://hyperbolic.xyz/", note: "paid · open models" },
+  { id: "novita", label: "Novita", kind: "paid", baseUrl: "https://api.novita.ai/openai/v1", key: null, hint: /novita/i, domains: ["novita.ai"], signup: "https://novita.ai/", note: "paid · open models" },
+  { id: "moonshot", label: "Moonshot", kind: "paid", baseUrl: "https://api.moonshot.ai/v1", key: null, hint: /moonshot/i, domains: ["moonshot.ai"], signup: "https://platform.moonshot.ai/", note: "paid · Kimi" },
+  { id: "alibaba", label: "Alibaba Model Studio", kind: "paid", baseUrl: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", key: null, hint: /dashscope|alibaba|aliyun/i, domains: ["aliyuncs.com", "alibabacloud.com"], signup: "https://www.alibabacloud.com/", note: "paid · Qwen" },
+  { id: "scaleway", label: "Scaleway", kind: "paid", baseUrl: "https://api.scaleway.ai/v1", key: null, hint: /scaleway/i, domains: ["scaleway.ai", "scaleway.com"], signup: "https://console.scaleway.com/", note: "first 1M tokens free, then paid · hosted in Europe" },
+  { id: "vercel", label: "Vercel AI Gateway", kind: "paid", baseUrl: "https://ai-gateway.vercel.sh/v1", key: null, hint: /vercel/i, domains: ["vercel.sh", "vercel.com"], signup: "https://vercel.com/ai-gateway", note: "paid · many labs through one key" },
 ];
 
 // Ollama models Lantern can download with one click, smallest first. Every one
@@ -223,10 +234,10 @@ export function detectInput(text) {
 const MODEL_PREFS = [
   /qwen-?3-coder/i, /gpt-oss-120b/i, /devstral/i, /gemini-[3-9][\d.]*-flash(?!-lite)/i,
   /gemini-2\.5-flash(?!-lite)/i, /kimi-k2/i, /deepseek-v3/i, /llama-?3\.3-70b/i, /qwen-?3-235b/i,
-  /glm-4\.[5-9]/i, /llama-4-maverick/i, /codestral/i, /qwen-?3-32b/i, /mistral-(large|medium)/i,
+  /glm-4\.[5-9]/i, /command-a/i, /command-r/i, /llama-4-maverick/i, /codestral/i, /qwen-?3-32b/i, /mistral-(large|medium)/i,
   /llama-4-scout/i, /qwen2\.5-coder/i, /qwen-?3/i, /llama-?3\.[123]/i,
   // Paid APIs: the cheaper capable model, since they're the last resort.
-  /deepseek-chat/i, /gpt-5-mini/i, /gpt-4\.1-mini/i, /gpt-4o-mini/i, /grok-code-fast/i, /grok-4/i,
+  /deepseek-chat/i, /gpt-5-mini/i, /gpt-4\.1-mini/i, /gpt-4o-mini/i, /grok-code-fast/i, /grok-4/i, /claude-haiku/i, /claude-sonnet/i,
 ];
 const UNSTABLE = /preview|experimental|\bexp\b|-exp-|beta/i;
 
@@ -238,6 +249,11 @@ export function bestModel(models, providerId = "") {
   if (providerId === "openrouter") {
     const free = list.filter((m) => /:free$/.test(m));
     if (free.length) pool = free;
+  }
+  // Z.ai: only the Flash models are listed as free; never pick a billed one by default.
+  if (providerId === "zai") {
+    const flash = list.filter((m) => /flash/i.test(m));
+    if (flash.length) pool = flash;
   }
   for (const re of MODEL_PREFS) {
     const hits = pool.filter((m) => re.test(m));

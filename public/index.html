@@ -937,20 +937,27 @@ function slashCommand(text){
   if(cmd==="/keys"){ openKeys(); return true; }
   if(cmd==="/spark"){ openSetup(); $("#sparkIn").focus(); return true; }
   if(cmd==="/pass"){ openSetup(); $("#shareStep").scrollIntoView({block:"center"}); return true; }
-  if(cmd==="/help"){ hideEmpty(); noteLine("commands: /undo (revert last file change) · /new (fresh chat) · /history (resume a chat) · /keys (status, limits and usage for every key) · /spark (paste keys to rebuild the chain) · /pass (take your setup to another device)"); return true; }
+  if(cmd==="/help"){ hideEmpty(); noteLine("commands: /undo (revert last file change) · /new (fresh chat) · /history (resume a chat) · /keys (status, limits and usage for every key) · /swarm <task> (every provider works on it at once) · /spark (paste keys to rebuild the chain) · /pass (take your setup to another device)"); return true; }
   return false;
 }
 async function send(){
   const text = input.value.trim();
   if(!text || running) return;
   input.value=""; input.style.height="auto"; resetHint();
-  if(text.startsWith("/") && slashCommand(text)) return;
+  let swarm = false, message = text;
+  const sm = /^\/swarm\b\s*([\s\S]*)$/i.exec(text);
+  if(sm){
+    message = sm[1].trim();
+    if(!message){ hideEmpty(); noteLine("usage: /swarm <task>. Every provider in your chain works on a part of it at the same time, then one answer comes back. Workers can read your files but not change them."); return; }
+    swarm = true;
+  }
+  else if(text.startsWith("/") && slashCommand(text)) return;
   userTurn(text);
   running = true; sendBtn.disabled=true; stopBtn.style.display="";
   setDot("run");
   showThinking();
 
-  const payload = { message:text, sessionId:SESSION, model:modelSel.value };
+  const payload = { message, sessionId:SESSION, model:modelSel.value, swarm };
 
   controller = new AbortController();
   try{
@@ -1050,6 +1057,19 @@ function hopLine(evt){
 $("#relay").onclick = ()=>openSetup();
 $("#relay").onkeydown = (e)=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openSetup(); } };
 
+// ---- swarm progress ----
+function swarmLine(evt){
+  if(evt.stage==="plan"){ noteLine("swarm · "+evt.workers.length+" workers: "+evt.workers.map((w)=>w.name).join(", ")); }
+  else if(evt.stage==="parts"){
+    if(!evt.split) noteLine("swarm · the task was not split, so every worker gets the whole thing");
+    else for(const p of evt.parts) activity("swarm", p.name+" ← "+(p.task.length>150 ? p.task.slice(0,150)+"…" : p.task));
+  }
+  else if(evt.stage==="worker"){
+    if(evt.ok) activity("swarm", evt.name+" reported in "+(evt.ms/1000).toFixed(1)+" s"+(evt.by && evt.by!==evt.name ? " (answered by "+evt.by+")" : ""));
+    else noteLine("swarm · "+evt.name+" failed: "+evt.note);
+  }
+  else if(evt.stage==="combine"){ noteLine("swarm · combining "+evt.reports+" report"+(evt.reports===1?"":"s")+(evt.failed ? " ("+evt.failed+" failed)" : "")); }
+}
 function handleEvent(evt){
   // First real output arrives -> drop the thinking placeholder. Reads and
   // further steps re-show it while the model works on the next step.
@@ -1058,6 +1078,7 @@ function handleEvent(evt){
     case "provider": setProv(evt.name); break;
     case "relay": setLamps(evt.links, evt.active, evt.state); break;
     case "hop": hopLine(evt); break;
+    case "swarm": swarmLine(evt); if(running) showThinking(); break;
     case "usage": setUsage(evt.total); break;
     case "context": noteLine("loaded project notes from "+evt.file+" ("+evt.chars+" chars)"); break;
     case "assistant_delta": streamDelta(evt.text); break;
