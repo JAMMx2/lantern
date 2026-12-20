@@ -9,6 +9,9 @@ const home = await mkdtemp(join(tmpdir(), "lantern-swarm-"));
 process.env.LANTERN_HOME = home;
 const { runSwarm, parsePlan, pickWorkers, SWARM_MAX } = await import("../src/swarm.js");
 const { newSession } = await import("../src/sessions.js");
+const { relayChat } = await import("../src/cerebras.js");
+const { TOOL_DEFS, NEEDS_APPROVAL, runTool } = await import("../src/tools.js");
+const readTools = TOOL_DEFS.filter((t) => !NEEDS_APPROVAL.has(t.function.name));
 
 let fake, work;
 before(async () => {
@@ -24,7 +27,8 @@ after(async () => {
 const link = (name, path) => ({ name, baseUrl: fake.url(path), apiKey: "k", model: "m" });
 const run = async (providers, message) => {
   const events = [], calls = [], session = newSession(work);
-  await runSwarm({ providers, root: work, session, message, emit: (e) => events.push(e), onCall: (c) => calls.push(c) });
+  await runSwarm({ providers, root: work, session, message, emit: (e) => events.push(e), onCall: (c) => calls.push(c),
+    chat: relayChat, readTools, runTool: (name, args) => runTool(name, work, args, { undo: [] }) });
   return { events, calls, session, of: (stage) => events.filter((e) => e.type === "swarm" && e.stage === stage) };
 };
 

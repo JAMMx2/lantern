@@ -2,6 +2,14 @@
 
 All notable changes to Lantern. Versions follow [semver](https://semver.org).
 
+## 0.9.1 — 2026-12-20
+
+### Added — Lantern Lite
+- **`/swarm <task>` in Lite.** The same planner, parallel read-only workers and combiner as the app, running in the browser against the chain saved in Lite. Workers can list, read and search the workspace or folder; they cannot write.
+
+### Developer
+- `src/swarm.js` is now a shared module with no imports: the caller passes in `chat`, `readTools` and `runTool`. `npm run sync` embeds it in `lantern-lite.html` between its `<swarm>` markers, and `test/shared-sync.test.js` checks the copy.
+
 ## 0.9.0 — 2026-12-20
 
 Stack your providers: one task, every provider in your chain working on it at once.

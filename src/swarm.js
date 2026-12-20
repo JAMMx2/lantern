@@ -8,15 +8,16 @@
 // several models writing to the same folder at once is how files get
 // corrupted, so every change still goes through the normal chat, one at a
 // time, with its approval card.
-import { relayChat } from "./cerebras.js";
-import { TOOL_DEFS, NEEDS_APPROVAL, runTool } from "./tools.js";
+//
+// Shared by both builds. The app imports this file; lantern-lite.html embeds
+// a copy between its <swarm> markers (run `npm run sync` after editing).
+// Keep it free of Node and DOM APIs: the caller passes in how to chat, which
+// tools are read-only, and how to run one.
 
 export const SWARM_MAX = 4;      // workers per swarm
 export const WORKER_STEPS = 6;   // tool rounds each worker may take
 const REPORT_CAP = 6000;         // chars of each report handed to the combiner
 
-const READ_TOOLS = TOOL_DEFS.filter((t) => !NEEDS_APPROVAL.has(t.function.name));
-const READ_NAMES = new Set(READ_TOOLS.map((t) => t.function.name));
 const baseOf = (u) => String(u || "").replace(/\/+$/, "");
 
 /** One worker per distinct provider, in chain order, at most SWARM_MAX. */
@@ -62,8 +63,8 @@ If the task is one question that cannot be split, give each assistant a differen
 The assistants can read files in the user's project folder but cannot change anything or run commands.
 Reply with only a JSON array of ${n} strings. No other text.`;
 
-const WORKER = (root, n, task, part) => `You are one of ${n} AI assistants working at the same time on parts of a larger task. You cannot talk to the others.
-You can list, read and search files in ${root} and look at git with your tools. You cannot change files or run commands; if a change is needed, describe it exactly so it can be made afterwards.
+const WORKER = (root, names, n, task, part) => `You are one of ${n} AI assistants working at the same time on parts of a larger task. You cannot talk to the others.
+You can look at the user's files${root ? ` in ${root}` : ""} with your tools (${names.join(", ")}). You cannot change files or run commands; if a change is needed, describe it exactly so it can be made afterwards.
 Do your part and report what you found or produced. Be specific and keep it under 400 words. Do not pad.
 
 The whole task:
@@ -85,9 +86,13 @@ Do not mention the assistants, the reports or this process unless a part failed 
  * @param {Function} o.emit     streams events to the page
  * @param {Function} [o.persist] saves the session
  * @param {Function} [o.onCall]  key dashboard hook, fired after every provider attempt
- * @param {Function} [o.chat]    relayChat by default; injectable for tests
+ * @param {Function} o.chat      relayChat-shaped: ({providers, messages, tools, onDelta, onProvider, onCall}) => reply
+ * @param {Array}  o.readTools   tool definitions the workers may use (read-only ones only)
+ * @param {Function} o.runTool   (name, args) => {ok, content} for those tools
  */
-export async function runSwarm({ providers, root, session, message, emit, persist, onCall, chat = relayChat }) {
+export async function runSwarm({ providers, root, session, message, emit, persist, onCall, chat, readTools = [], runTool }) {
+  const READ_TOOLS = readTools;
+  const READ_NAMES = new Set(READ_TOOLS.map((t) => t.function.name));
   const save = async () => { if (persist) { try { await persist(); } catch { /* best effort */ } } };
   const label = (p) => (p && (p.name || p.baseUrl)) || "provider";
   const addUsage = (u) => {
@@ -121,13 +126,13 @@ export async function runSwarm({ providers, root, session, message, emit, persis
     // Own provider first; the rest of the chain is the fallback if it is busy or down.
     const chain = [p, ...providers.filter((x) => baseOf(x.baseUrl) !== baseOf(p.baseUrl))];
     const messages = [
-      { role: "system", content: WORKER(root, n, message, parts[i]) },
+      { role: "system", content: WORKER(root, [...READ_NAMES], n, message, parts[i]) },
       { role: "user", content: parts[i] },
     ];
     let answeredBy = p;
     for (let step = 0; step < WORKER_STEPS; step++) {
       const last = step === WORKER_STEPS - 1;
-      const reply = await chat({ providers: chain, messages, tools: last ? undefined : READ_TOOLS, onCall });
+      const reply = await chat({ providers: chain, messages, tools: last || !READ_TOOLS.length ? undefined : READ_TOOLS, onCall });
       addUsage(reply.usage);
       answeredBy = reply.provider || p;
       const calls = reply.tool_calls || [];
@@ -143,7 +148,7 @@ export async function runSwarm({ providers, root, session, message, emit, persis
         } else {
           let args = {};
           try { args = JSON.parse(call.function?.arguments || "{}") || {}; } catch { args = {}; }
-          try { content = (await runTool(name, root, args, { undo: [] })).content; } catch (e) { content = e.message; }
+          try { content = (await runTool(name, args)).content; } catch (e) { content = e.message; }
         }
         messages.push({ role: "tool", tool_call_id: call.id, content: String(content) });
       }

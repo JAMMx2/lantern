@@ -1,6 +1,6 @@
 {
   "name": "lantern-agent",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "A free, private AI helper for everyone, and a coding agent that asks before it acts. Guided free-key setup, starter tasks, readable answers. Uses the AI you already have (Ollama, LM Studio, Jan, GPT4All and more, no terminal needed) or pasted API keys, relayed free tiers first with automatic failover; carry your setup anywhere with an encrypted Lantern Pass. Streaming, diff previews, chat history, /undo. Zero dependencies.",
   "type": "module",
   "bin": {

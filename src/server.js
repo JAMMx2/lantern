@@ -10,6 +10,8 @@ import { listModels, probeModels, relayStatus } from "./cerebras.js";
 import { recordCall, recordCheck, keyReport, dayKey } from "./keys.js";
 import { runAgent } from "./agent.js";
 import { runSwarm } from "./swarm.js";
+import { relayChat } from "./cerebras.js";
+import { TOOL_DEFS, NEEDS_APPROVAL, runTool } from "./tools.js";
 import { undoLast } from "./tools.js";
 import { newSession, loadSession, saveSession, listSessions, deleteSession, validId } from "./sessions.js";
 import { spark, makePass, passLink, bestModel, discoverLocal, recommendOllamaModel, OLLAMA_MODELS, SPARK_PROVIDERS } from "./spark.js";
@@ -178,7 +180,12 @@ async function handleChat(req, res) {
   const session = await getSession(payload.sessionId, root);
   try {
     // "/swarm <task>" fans the task out across the chain; everything else is the normal agent.
-    await (payload.swarm ? runSwarm : runAgent)({
+    const swarm = (o) => runSwarm({
+      ...o, chat: relayChat,
+      readTools: TOOL_DEFS.filter((t) => !NEEDS_APPROVAL.has(t.function.name)),
+      runTool: (name, args) => runTool(name, o.root, args, { undo: [] }),
+    });
+    await (payload.swarm ? swarm : runAgent)({
       providers,
       root,
       session,
