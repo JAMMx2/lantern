@@ -46,6 +46,10 @@ The approval card is the whole idea — nothing writes or runs until you say so:
 
 ---
 
+## New in 0.8: see what every key is doing
+
+The **Keys** button (or `/keys`) opens one row per key in your chain: whether it is working, resting after a rate limit, or rejected; today's requests and tokens; a 30-day total; and the limits the provider itself reported on its last answer. **Check all keys** tests every key in a few seconds. Counts are kept on your computer in `~/.lantern/usage.json`, which never contains a key. This panel is in the app, not in Lantern Lite.
+
 ## New in 0.7: a free AI helper anyone can use
 
 - **Things to try, right on the home screen.** Cards like *Write an email*, *Explain it simply*, *Fix my writing*, *Plan something*, *Brainstorm ideas*, *Quiz me*, *Make a web page* and *Read a document*. Click one and the box fills with a sentence to finish, with the part to change already selected.

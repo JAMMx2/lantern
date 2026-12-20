@@ -6,7 +6,8 @@ import { dirname, join, resolve } from "node:path";
 import { randomUUID, webcrypto } from "node:crypto";
 
 import { loadConfig, saveConfig, nameFor } from "./config.js";
-import { listModels, probeModels } from "./cerebras.js";
+import { listModels, probeModels, relayStatus } from "./cerebras.js";
+import { recordCall, recordCheck, keyReport, dayKey } from "./keys.js";
 import { runAgent } from "./agent.js";
 import { undoLast } from "./tools.js";
 import { newSession, loadSession, saveSession, listSessions, deleteSession, validId } from "./sessions.js";
@@ -183,6 +184,7 @@ async function handleChat(req, res) {
       emit,
       requestApproval,
       persist: () => saveSession(session),
+      onCall: recordCall,
     });
   } catch (e) {
     emit({ type: "error", message: e.message });
@@ -318,6 +320,32 @@ async function router(req, res) {
     } catch (e) {
       return send(res, 400, { error: `Couldn't connect: ${e.message}` });
     }
+  }
+
+  // Key dashboard: per-link status, today's use, and the limits each provider
+  // last reported. Keys never leave the disk; the page gets the last 4 chars.
+  if (req.method === "GET" && url === "/api/keys") {
+    const providers = loadConfig().providers || [];
+    return send(res, 200, { day: dayKey(), keys: keyReport(providers, relayStatus(providers)) });
+  }
+
+  // Check every key now: one cheap /models call each, in parallel, 8 s limit.
+  if (req.method === "POST" && url === "/api/keys/check") {
+    const providers = loadConfig().providers || [];
+    await Promise.all(providers.map(async (p) => {
+      const started = Date.now();
+      let timer;
+      const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("No answer after 8 seconds.")), 8000); });
+      try {
+        const models = await Promise.race([listModels(p.apiKey || "local", p.baseUrl), timeout]);
+        recordCheck(p.baseUrl, { ok: true, ms: Date.now() - started, models: models.length });
+      } catch (e) {
+        recordCheck(p.baseUrl, { ok: false, ms: Date.now() - started, error: e.message });
+      } finally {
+        clearTimeout(timer);
+      }
+    }));
+    return send(res, 200, { day: dayKey(), keys: keyReport(providers, relayStatus(providers)) });
   }
 
   // Save the whole relay chain. Rows may omit apiKey to keep the stored one.

@@ -4,6 +4,8 @@
 //
 // Kept the historical filename so imports stay stable.
 
+import { rateLimits } from "./keys.js";
+
 export const DEFAULT_BASE_URL = "https://api.cerebras.ai/v1";
 
 const baseOf = (u) => String(u || DEFAULT_BASE_URL).replace(/\/+$/, "");
@@ -177,7 +179,13 @@ export async function chatCompletionStream({ apiKey, baseUrl, model, messages, t
     throw err;
   }
 
-  if (!res.ok) throw await errorFrom(res, name);
+  // Whatever the provider says about its limits rides along for the key dashboard.
+  const rate = rateLimits(res.headers);
+  if (!res.ok) {
+    const err = await errorFrom(res, name);
+    err.rate = rate;
+    throw err;
+  }
 
   let content = "";
   const toolCalls = []; // assembled by stream index
@@ -236,6 +244,7 @@ export async function chatCompletionStream({ apiKey, baseUrl, model, messages, t
     content,
     tool_calls: assembled.length ? assembled : undefined,
     usage: usage || undefined,
+    rate: rate || undefined,
   };
 }
 
@@ -281,9 +290,11 @@ export function relayStatus(providers = []) {
  * providers: [{ name, baseUrl, apiKey, model }]
  * onProvider(p) fires when a provider is about to be tried.
  * onHop({from, to, reason}) fires when a failure hands the request down the chain.
+ * onCall({provider, ok, status, ms, usage, rate, reason}) fires after every attempt,
+ * successful or not, so the key dashboard can count it.
  * Never fails over mid-stream: once text reached the user, an error surfaces.
  */
-export async function relayChat({ providers, messages, tools, onDelta, onProvider, onHop }) {
+export async function relayChat({ providers, messages, tools, onDelta, onProvider, onHop, onCall }) {
   if (!providers || !providers.length) {
     throw new Error("No providers configured.");
   }
@@ -292,6 +303,7 @@ export async function relayChat({ providers, messages, tools, onDelta, onProvide
   let lastErr;
 
   for (const p of order) {
+    const started = Date.now();
     try {
       if (onProvider) onProvider(p);
       const reply = await chatCompletionStream({
@@ -304,13 +316,19 @@ export async function relayChat({ providers, messages, tools, onDelta, onProvide
         providerName: p.name,
       });
       cooldowns.delete(baseOf(p.baseUrl));
+      if (onCall) onCall({ provider: p, ok: true, status: 200, ms: Date.now() - started, usage: reply.usage, rate: reply.rate });
       return { ...reply, provider: p };
     } catch (e) {
       lastErr = e;
-      if (e.streamedSome) throw e; // user already saw partial text — don't duplicate
       const s = e.status | 0;
       const reason = hopReason(e);
-      if (s === 429) bench(p, 60_000, reason);            // rate limited: sit out a minute
+      if (onCall) onCall({ provider: p, ok: false, status: s, ms: Date.now() - started, rate: e.rate, reason });
+      if (e.streamedSome) throw e; // user already saw partial text — don't duplicate
+      // Rate limited: sit out as long as the provider asks (5 s to 10 min), else a minute.
+      if (s === 429) {
+        const wait = e.rate && e.rate.retryAfter > 0 ? e.rate.retryAfter * 1000 : 60_000;
+        bench(p, Math.min(600_000, Math.max(5_000, wait)), reason);
+      }
       else if (s === 401 || s === 403) bench(p, 5 * 60_000, reason); // bad key: back off hard
       else bench(p, 20_000, reason);                      // network/5xx: brief bench
       const next = order[order.indexOf(p) + 1];

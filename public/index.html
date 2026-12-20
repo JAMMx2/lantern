@@ -415,6 +415,22 @@
   .hrow .x{background:transparent; border:1px solid var(--line-br); color:var(--muted); border-radius:2px; padding:3px 8px; font-size:10px; text-transform:uppercase; letter-spacing:.1em}
   .hrow .x:hover{border-color:var(--red); color:var(--red)}
   .hempty{color:var(--faint); text-align:center; padding:24px 0; font-size:12.5px}
+
+  /* ---- key dashboard ---- */
+  .keys{width:100%; max-width:680px}
+  .keys::before{content:"■ KEYS"}
+  .krow{padding:10px 12px; border:1px solid var(--line); border-left:2px solid var(--line-br); border-radius:2px; margin:0 4px 8px; background:var(--well)}
+  .krow.bad{border-left-color:var(--red)} .krow.good{border-left-color:var(--green)} .krow.wait{border-left-color:var(--amber)}
+  .khead{display:flex; align-items:center; gap:9px; margin-bottom:6px}
+  .khead .n{color:var(--green-hi); text-transform:uppercase; letter-spacing:.12em; font-size:12px}
+  .khead .mo{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--muted); font-size:11.5px}
+  .khead .kk{color:var(--faint); font-size:11px; letter-spacing:.08em; white-space:nowrap}
+  .kline{display:flex; gap:8px; font-size:11.5px; line-height:1.55; color:var(--text)}
+  .kline .kl{flex:0 0 62px; color:var(--faint); text-transform:uppercase; letter-spacing:.12em; font-size:10px; padding-top:1px}
+  .kline .kv{flex:1; min-width:0; overflow-wrap:anywhere}
+  .kline .kv.bad{color:var(--red)} .kline .kv.wait{color:var(--amber)} .kline .kv.dim{color:var(--faint)}
+  .kfoot{display:flex; align-items:center; gap:10px; margin-top:14px}
+  .kfoot .knote{flex:1; color:var(--faint); font-size:11px}
   .resumed{font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--faint); text-align:center; margin:0 0 18px}
   .resumed::before{content:"── "} .resumed::after{content:" ──"}
   .toolnote{font-size:10.5px; color:var(--faint); letter-spacing:.08em; margin-top:4px}
@@ -498,6 +514,7 @@
   <span class="usage" id="usage" title="Tokens used in this chat (prompt / completion)"></span>
   <button class="newchat" id="newchat" title="Start a fresh conversation">New chat</button>
   <button class="newchat ibtn" id="history" title="Resume an earlier chat"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
+  <button class="newchat ibtn" id="keysBtn" title="Status, limits and usage for every key"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg>Keys</button>
   <button class="newchat ibtn" id="settings" title="Providers &amp; keys" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <div class="field">
     <span class="relay" id="relay" role="button" tabindex="0" aria-label="Relay chain status, click to edit"></span>
@@ -567,6 +584,20 @@
         <div class="spark-go"><button class="minibtn" id="passCopy">Copy pass</button><button class="minibtn" id="passCopyLink">Copy Lite link</button></div>
       </div>
       <div class="prov-note">Paste a pass into Spark on another computer, or open the link in any browser to set up Lantern Lite in one step. Made from your saved chain. The passphrase is never inside the pass or the link: keep it, or send it separately.</div>
+    </div>
+  </div>
+</div>
+
+<!-- key dashboard -->
+<div class="overlay" id="keysOverlay" style="display:none">
+  <div class="card keys">
+    <h1><span class="mark">✦</span> Your keys</h1>
+    <p class="sub">One row per link in your chain, in the order Lantern tries them. Counts are kept on this computer in ~/.lantern/usage.json. Limits are shown exactly as each provider last reported them.</p>
+    <div class="hlist" id="klist"></div>
+    <div class="kfoot">
+      <span class="knote" id="knote"></span>
+      <button class="newchat" id="checkKeys" title="Ask every provider whether its key still works">Check all keys</button>
+      <button class="newchat" id="closeKeys">Close</button>
     </div>
   </div>
 </div>
@@ -903,9 +934,10 @@ function slashCommand(text){
   if(cmd==="/undo"){ undoLast(); return true; }
   if(cmd==="/new"){ $("#newchat").onclick(); return true; }
   if(cmd==="/history"){ openHistory(); return true; }
+  if(cmd==="/keys"){ openKeys(); return true; }
   if(cmd==="/spark"){ openSetup(); $("#sparkIn").focus(); return true; }
   if(cmd==="/pass"){ openSetup(); $("#shareStep").scrollIntoView({block:"center"}); return true; }
-  if(cmd==="/help"){ hideEmpty(); noteLine("commands: /undo (revert last file change) · /new (fresh chat) · /history (resume a chat) · /spark (paste keys to rebuild the chain) · /pass (take your setup to another device)"); return true; }
+  if(cmd==="/help"){ hideEmpty(); noteLine("commands: /undo (revert last file change) · /new (fresh chat) · /history (resume a chat) · /keys (status, limits and usage for every key) · /spark (paste keys to rebuild the chain) · /pass (take your setup to another device)"); return true; }
   return false;
 }
 async function send(){
@@ -1109,6 +1141,90 @@ async function resumeSession(id){
   input.focus(); scroll();
 }
 $("#history").onclick = openHistory;
+
+// ---- key dashboard ----
+const num = (n)=>Number(n||0).toLocaleString();
+function fmtAgo(ms){
+  const s = Math.max(0, Math.round((Date.now()-ms)/1000));
+  if(s<60) return "just now";
+  if(s<3600) return Math.round(s/60)+" min ago";
+  if(s<86400) return Math.round(s/3600)+" hr ago";
+  return fmtWhen(ms);
+}
+function keyLine(label, text, cls){
+  const el = document.createElement("div"); el.className="kline";
+  el.innerHTML = '<span class="kl"></span><span class="kv"></span>';
+  el.querySelector(".kl").textContent = label;
+  const v = el.querySelector(".kv"); v.textContent = text; if(cls) v.classList.add(cls);
+  return el;
+}
+function renderKeys(data){
+  const box = $("#klist"); box.innerHTML = "";
+  const keys = (data && data.keys) || [];
+  if(!keys.length){ box.innerHTML = '<div class="hempty">No keys yet. Open Settings to add one.</div>'; return; }
+  const now = Date.now();
+  for(const k of keys){
+    const benched = k.state==="benched" && k.until>now;
+    const failing = (k.check && !k.check.ok) || (!k.check && k.last && !k.last.ok);
+    const proven = (k.check && k.check.ok) || (k.last && k.last.ok);
+    const row = document.createElement("div");
+    row.className = "krow "+(benched ? "wait" : failing ? "bad" : proven ? "good" : "");
+    const head = document.createElement("div"); head.className="khead";
+    head.innerHTML = '<span class="n"></span><span class="mo"></span><span class="kk"></span>';
+    head.querySelector(".n").textContent = k.name;
+    head.querySelector(".mo").textContent = k.model || "(no model picked)";
+    head.querySelector(".mo").title = k.baseUrl;
+    head.querySelector(".kk").textContent = k.key ? "key "+k.key : "no key needed";
+    row.appendChild(head);
+
+    let status = "not used yet", cls = "dim";
+    if(benched){ status = "resting "+Math.max(1, Math.round((k.until-now)/1000))+" s"+(k.reason ? " · "+k.reason : ""); cls = "wait"; }
+    else if(k.check && (!k.last || k.check.at>=k.last.at)){
+      status = k.check.ok ? "working · "+num(k.check.models)+" models · "+num(k.check.ms)+" ms · checked "+fmtAgo(k.check.at)
+                          : "check failed "+fmtAgo(k.check.at)+" · "+k.check.error;
+      cls = k.check.ok ? "" : "bad";
+    }
+    else if(k.last){
+      status = k.last.ok ? "working · answered in "+num(k.last.ms)+" ms · "+fmtAgo(k.last.at)
+                         : "last try "+fmtAgo(k.last.at)+" · "+k.last.reason+(k.last.status ? " ("+k.last.status+")" : "");
+      cls = k.last.ok ? "" : "bad";
+    }
+    row.appendChild(keyLine("status", status, cls));
+
+    const t = k.today, tokens = t.prompt+t.completion;
+    row.appendChild(keyLine("today", t.requests
+      ? num(t.requests)+" request"+(t.requests===1?"":"s")+(t.failed ? " · "+num(t.failed)+" failed" : "")+" · "+num(tokens)+" tokens ("+num(t.prompt)+" in, "+num(t.completion)+" out)"
+      : "nothing yet", t.requests ? "" : "dim"));
+    if(k.days>1 || k.total.requests>t.requests){
+      row.appendChild(keyLine(k.days+" days", num(k.total.requests)+" requests · "+num(k.total.prompt+k.total.completion)+" tokens"));
+    }
+    if(k.limits && k.limits.windows && k.limits.windows.length){
+      const parts = k.limits.windows.map((w)=>{
+        const left = w.remaining!=null ? num(w.remaining) : "?";
+        const of = w.limit!=null ? " of "+num(w.limit) : "";
+        return w.kind+(w.window ? " per "+w.window : "")+": "+left+of+" left"+(w.reset ? " (resets "+w.reset+")" : "");
+      });
+      row.appendChild(keyLine("limits", parts.join(" · ")+" · as of "+fmtAgo(k.limits.at)));
+    } else {
+      row.appendChild(keyLine("limits", k.last ? "this provider has not reported any" : "shown after the first request", "dim"));
+    }
+    box.appendChild(row);
+  }
+}
+async function openKeys(){
+  $("#klist").innerHTML = '<div class="hempty">loading…</div>'; $("#knote").textContent = "";
+  $("#keysOverlay").style.display="flex";
+  try{ renderKeys(await (await api("/api/keys")).json()); }
+  catch{ $("#klist").innerHTML = '<div class="hempty">Could not load key status.</div>'; }
+}
+$("#keysBtn").onclick = openKeys;
+$("#closeKeys").onclick = ()=>{ $("#keysOverlay").style.display="none"; };
+$("#checkKeys").onclick = async ()=>{
+  const b = $("#checkKeys"); b.disabled = true; $("#knote").textContent = "checking every key…";
+  try{ renderKeys(await (await api("/api/keys/check",{method:"POST"})).json()); $("#knote").textContent = "checked just now"; }
+  catch{ $("#knote").textContent = "check failed, try again"; }
+  b.disabled = false;
+};
 $("#closeHist").onclick = ()=>{ $("#histOverlay").style.display="none"; };
 
 // ---- model + folder controls ----

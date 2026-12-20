@@ -34,7 +34,8 @@ test("a 429 hops to the next link and benches the limited one", async () => {
   const [first, second] = relayStatus(providers);
   assert.equal(first.state, "benched");
   assert.equal(first.reason, "rate-limited");
-  assert.ok(first.until > Date.now() + 50_000);
+  // The fake provider sends retry-after: 7, so the bench lasts that long, not the default minute.
+  assert.ok(first.until > Date.now() + 5_000 && first.until < Date.now() + 10_000);
   assert.equal(second.state, "ready");
 });
 

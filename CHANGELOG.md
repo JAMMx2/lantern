@@ -2,6 +2,25 @@
 
 All notable changes to Lantern. Versions follow [semver](https://semver.org).
 
+## 0.8.0 — 2026-12-20
+
+Lantern now shows what every key is doing.
+
+### Added — the app
+- **Keys panel** (the **Keys** button, or `/keys`): one row per link in the chain with its status (working, resting after a rate limit, or rejected), today's requests, failures and tokens, a 30-day total, the last response time, and the rate limits the provider reported on its last answer (requests and tokens left, per window, as sent).
+- **Check all keys** tests every key at once with one cheap model-list call each (8 second limit), so a dead key shows up before a chat hits it.
+- Counts live in `~/.lantern/usage.json` (owner-only, last 30 days). The file holds counts, timings and limits, never a key; the page only ever sees a key's last four characters.
+
+### Changed
+- A rate-limited provider now rests for as long as its `Retry-After` header asks (5 seconds to 10 minutes) instead of always one minute.
+
+### Not in this release
+- Lantern Lite has no Keys panel yet. It runs in the browser, where most providers do not expose their rate-limit headers to the page. Its version string moves to 0.8.0 with the app; nothing else in Lite changed.
+
+### Developer
+- `src/keys.js` (`rateLimits`, `recordCall`, `recordCheck`, `keyReport`, `maskKey`), `GET /api/keys`, `POST /api/keys/check`. `relayChat` and `runAgent` take an optional `onCall` callback fired after every provider attempt.
+- `test/keys.test.js`: 10 tests; the fake provider now sends rate-limit and `Retry-After` headers.
+
 ## 0.7.0 — 2026-10-26
 
 Lantern becomes a free AI helper for people who have never used AI, not only a coding agent.

@@ -9,8 +9,17 @@ const MODELS = ["llama-3.3-70b", "qwen-3-coder-480b", "text-embedding-3"];
 // A formatted answer for messages that ask for a plan, to exercise the chat's Markdown.
 const PLAN = "## Your week of meals\n\nHere's a simple plan:\n\n1. **Monday**: pasta with tomato sauce\n2. **Tuesday**: tacos\n   - use the leftover beans\n3. **Wednesday**: soup\n\n| Day | Cost |\n|---|--:|\n| Mon | $6 |\n| Tue | $8 |\n\n> Tip: cook double on Monday.\n\nMore ideas at https://example.com/recipes.";
 
+// Rate-limit headers in two common spellings, for the key dashboard tests.
+const LIMITS = {
+  "x-ratelimit-limit-requests": "14400",
+  "x-ratelimit-remaining-requests": "14399",
+  "x-ratelimit-reset-requests": "6s",
+  "x-ratelimit-limit-tokens-minute": "6000",
+  "x-ratelimit-remaining-tokens-minute": "5983",
+};
+
 function sse(res, chunks) {
-  res.writeHead(200, { "Content-Type": "text/event-stream", "Access-Control-Allow-Origin": "*" });
+  res.writeHead(200, { "Content-Type": "text/event-stream", "Access-Control-Allow-Origin": "*", ...LIMITS });
   for (const c of chunks) res.write(`data: ${JSON.stringify(c)}\n\n`);
   res.end("data: [DONE]\n\n");
 }
@@ -39,7 +48,10 @@ export function startFakeProvider(port = 0) {
     let raw = "";
     req.on("data", (c) => (raw += c));
     req.on("end", () => {
-      if (name.startsWith("limited")) return json(429, { error: { message: "Too many requests" } });
+      if (name.startsWith("limited")) {
+        res.writeHead(429, { "Content-Type": "application/json", "retry-after": "7", ...cors });
+        return res.end(JSON.stringify({ error: { message: "Too many requests" } }));
+      }
       const body = JSON.parse(raw || "{}");
       const last = (body.messages || []).at(-1) || {};
       const usage = { prompt_tokens: 12, completion_tokens: 5, total_tokens: 17 };

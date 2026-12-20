@@ -101,13 +101,14 @@ export function trimConversation(conv, budget = CHAR_BUDGET) {
  * @param {object} o
  * @param {Array}  o.providers  ordered relay chain [{name, baseUrl, apiKey, model}]
  * @param {string} o.root  working directory
+ * @param {Function} [o.onCall]  called after every provider attempt (key dashboard)
  * @param {object} o.session  { messages, undo, usage } persisted for this chat
  * @param {string} o.message  the new user message
  * @param {(evt:object)=>void} o.emit  push an NDJSON event to the client
  * @param {(req:object)=>Promise<boolean>} o.requestApproval  resolve to allow/deny
  * @param {()=>Promise<void>} [o.persist]  called after each step so history survives a crash
  */
-export async function runAgent({ providers, root, session, message, emit, requestApproval, persist }) {
+export async function runAgent({ providers, root, session, message, emit, requestApproval, persist, onCall }) {
   const conversation = session.messages;
   const undo = session.undo;
   const save = async () => { if (persist) { try { await persist(); } catch { /* best effort */ } } };
@@ -135,6 +136,7 @@ export async function runAgent({ providers, root, session, message, emit, reques
           lights(p, "live");
         },
         onHop: ({ from, to, reason }) => emit({ type: "hop", from: label(from), to: label(to), reason }),
+        onCall,
       });
     } catch (e) {
       lights(null, "");

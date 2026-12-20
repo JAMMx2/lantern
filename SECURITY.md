@@ -21,7 +21,7 @@ user's approval. That makes its security model worth stating plainly.
 **What Lantern does not defend against**
 
 - **Approved commands.** If you click Allow on a command, it runs with your user's permissions. The approval card is the defense; read it.
-- **A hostile local machine.** If something else on your computer can already read your files, it can read `~/.lantern/config.json` (your API key) and `~/.lantern/sessions/` (your chat transcripts, which may quote your files). Both are written with owner-only permissions, but local malware is out of scope.
+- **A hostile local machine.** If something else on your computer can already read your files, it can read `~/.lantern/config.json` (your API key) and `~/.lantern/sessions/` (your chat transcripts, which may quote your files). `~/.lantern/usage.json` holds request counts and provider-reported limits only, never a key. All are written with owner-only permissions, but local malware is out of scope.
 - **A weak passphrase.** Anyone holding a sealed pass can try passphrases offline. The suggested passphrase has about 78 bits of entropy; one you pick yourself is only as strong as you make it. Browsers may also keep a pass link you opened in their history; the pass inside stays encrypted.
 - **Prompt injection in the folder you open.** Files in your working folder are fed to the model as context. A malicious file could try to talk the model into proposing something harmful — which is exactly why writes and commands always stop for your approval, even mid-task.
 
