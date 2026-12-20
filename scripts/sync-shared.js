@@ -12,6 +12,7 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const SHARED = [
   { module: "src/spark.js", tag: "spark", name: "Spark", pages: ["lantern-lite.html"] },
   { module: "src/markdown.js", tag: "markdown", name: "Markdown", pages: ["lantern-lite.html", "public/index.html"] },
+  { module: "src/swarm.js", tag: "swarm", name: "Swarm", pages: ["lantern-lite.html"] },
 ];
 
 export function block(shared, source) {
